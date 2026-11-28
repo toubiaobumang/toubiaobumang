@@ -3,9 +3,9 @@
 from __future__ import annotations
 import argparse
 import hashlib
-import json
 from collections import defaultdict
 from pathlib import Path
+from report_output import ReportOutput, ReportOutputError
 
 CHUNK = 1024 * 1024
 
@@ -25,16 +25,26 @@ def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("root")
     p.add_argument("--output", required=True)
+    p.add_argument("--replace-report", action="store_true",
+                   help="Replace only this tool's unchanged marked report for the same root and output path")
     args = p.parse_args()
     root = Path(args.root).expanduser().resolve()
     if not root.is_dir():
         raise SystemExit(f"Root is not a directory: {root}")
+    try:
+        report = ReportOutput(args.output, root, "hash_duplicates.py", args.replace_report)
+    except (OSError, ReportOutputError) as error:
+        p.error(str(error))
 
     by_size = defaultdict(list)
     for path in root.rglob("*"):
         if path.is_file():
             try:
+                if report.skip_report(path):
+                    continue
                 by_size[path.stat().st_size].append(path)
+            except ReportOutputError as error:
+                p.error(str(error))
             except OSError:
                 pass
 
@@ -52,10 +62,11 @@ def main() -> int:
             if len(members) > 1:
                 groups.append({"sha256": digest, "size_bytes": size, "files": members})
 
-    out = Path(args.output).expanduser()
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"duplicate_groups": groups}, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Duplicate groups: {len(groups)}; report: {out}")
+    try:
+        report.write({"duplicate_groups": groups})
+    except (OSError, ReportOutputError) as error:
+        p.error(str(error))
+    print(f"Duplicate groups: {len(groups)}; report: {report.path}")
     return 0
 
 

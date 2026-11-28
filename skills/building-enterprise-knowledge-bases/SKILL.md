@@ -3,13 +3,15 @@ name: building-enterprise-knowledge-bases
 description: "Use when a building, engineering, construction, or bidding enterprise wants to initialize, organize, update, audit, or query a reusable enterprise knowledge base for qualifications, personnel, performance, bid evidence, technical assets, and future tender matching."
 compatibility: "Designed for WorkBuddy and compatible Agent Skills clients with authorized workspace file access; Python 3 is optional for deterministic initialization, inventory, duplicate detection, and validation."
 metadata:
-  version: "2.0.1"
+  version: "2.0.2"
   language: "zh-CN"
   display-name: "投标企业知识库自动建库与归档"
   methodology: "原始证据 + 业务实体 + 原子事实 + 结构化台账 + AI知识页 + 投标反查 + 增量审计"
 ---
 
 # 投标企业知识库自动建库与归档
+
+公开发行版：Skill V2.0.2（仓库 v1.0.2）
 
 ## 核心目标
 
@@ -90,6 +92,8 @@ python scripts/initialize_kb.py "<企业知识库根目录>" --profile construct
 python scripts/inventory.py "<待处理范围>" --output "<05_知识库维护与审计>/本次文件盘点.json"
 ```
 
+盘点和查重报告默认另存为新文件，已有输出一律拒绝覆盖。确需更新报告时，先按上述覆盖规则确认，再加 `--replace-report`；此选项只接受同脚本、同扫描根、同输出路径生成且校验通过的本版本报告。无标记的旧报告使用新文件名另存。任何原始资料、符号链接或带硬链接别名的输出都不能用该选项覆盖。
+
 ### 3. 识别业务对象并唯一归档
 
 按“实际内容 → 业务对象 → 文档用途 → 业务场景 → 元数据 → 文件名”判断。
@@ -165,6 +169,8 @@ XX项目 → 建筑面积 → 18600㎡
 python scripts/hash_duplicates.py "<01_企业原始资料库>" --output "<05_知识库维护与审计>/重复文件哈希.json"
 python scripts/validate_structure.py "<企业知识库根目录>" --profile construction-bidding
 ```
+
+结构检查只核目录、文件及关键表头。正确表头的空台账可以通过，但不代表已有企业事实、证据有效或达到投标匹配就绪；仍须完成下述证据抽查。
 
 每轮更新追加 `05_知识库维护与审计/知识库更新日志.md`。
 

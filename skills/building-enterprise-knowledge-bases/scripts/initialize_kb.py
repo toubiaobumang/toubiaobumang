@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""安全初始化企业知识库 V2.0.1。
+"""安全初始化企业知识库 V2.0.2。
 
 默认只创建通用骨架；对建筑/工程/招投标企业使用
 --profile construction-bidding 创建“投标匹配就绪”的专业台账。
@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-KB_VERSION = "V2.0.1"
+KB_VERSION = "V2.0.2"
 
 DIRS = [
     "00_待整理入口",

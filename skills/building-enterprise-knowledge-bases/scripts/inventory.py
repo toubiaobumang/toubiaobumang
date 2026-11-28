@@ -2,10 +2,10 @@
 """Create a deterministic file inventory without modifying source files."""
 from __future__ import annotations
 import argparse
-import json
 from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
+from report_output import ReportOutput, ReportOutputError
 
 SKIP_DIRS = {".git", "node_modules", "__pycache__"}
 
@@ -14,10 +14,16 @@ def main() -> int:
     p = argparse.ArgumentParser()
     p.add_argument("workspace")
     p.add_argument("--output", required=True)
+    p.add_argument("--replace-report", action="store_true",
+                   help="Replace only this tool's unchanged marked report for the same root and output path")
     args = p.parse_args()
     root = Path(args.workspace).expanduser().resolve()
     if not root.is_dir():
         raise SystemExit(f"Workspace is not a directory: {root}")
+    try:
+        report = ReportOutput(args.output, root, "inventory.py", args.replace_report)
+    except (OSError, ReportOutputError) as error:
+        p.error(str(error))
 
     files = []
     exts = Counter()
@@ -27,7 +33,11 @@ def main() -> int:
         if not path.is_file():
             continue
         try:
+            if report.skip_report(path):
+                continue
             st = path.stat()
+        except ReportOutputError as error:
+            p.error(str(error))
         except OSError as e:
             files.append({"path": str(path), "error": str(e)})
             continue
@@ -49,10 +59,11 @@ def main() -> int:
         "extensions": dict(exts.most_common()),
         "files": files,
     }
-    out = Path(args.output).expanduser()
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Inventory written: {out} ({len(files)} files)")
+    try:
+        report.write(data)
+    except (OSError, ReportOutputError) as error:
+        p.error(str(error))
+    print(f"Inventory written: {report.path} ({len(files)} files)")
     return 0
 
 
